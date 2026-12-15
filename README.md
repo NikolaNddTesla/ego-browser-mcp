@@ -70,7 +70,7 @@ ego-browser-mcp --config
 
 ### 从旧名称迁移
 
-之前安装了 `ego-lite-mcp` 的用户，请按上面的步骤安装新包，将客户端的旧条目 `ego-lite` 替换为新生成的 `ego-browser-mcp` 条目。使用 `npx` 的用户请同步修改 `args` 中的包名。确认新服务正常后，可运行 `npm uninstall -g ego-lite-mcp` 清理旧版。GitHub 发布页保留旧名称的历史附件，新安装请选择 `ego-browser-mcp-` 开头的文件。
+旧包 `ego-lite-mcp` 已从 npm 和 GitHub Releases 下架。之前安装过旧包的用户，请按上面的步骤安装 `ego-browser-mcp`，将客户端的旧条目 `ego-lite` 替换为新生成的 `ego-browser-mcp` 条目。使用 `npx` 的用户请同步修改 `args` 中的包名。确认新服务正常后，可运行 `npm uninstall -g ego-lite-mcp` 清理旧版。
 
 卸载时先移除客户端里的服务条目，再删除自己的便携解压目录或运行 `npm uninstall -g ego-browser-mcp`。无需删除浏览器资料。
 
