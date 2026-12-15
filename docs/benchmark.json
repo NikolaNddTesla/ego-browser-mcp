@@ -1,0 +1,76 @@
+{
+  "count": 5,
+  "files": 15,
+  "startupMs": 169,
+  "results": [
+    {
+      "task": "form",
+      "skillBytes": 310,
+      "mcpBytes": 173,
+      "skillMedianMs": 316,
+      "mcpMedianMs": 316,
+      "time": {
+        "skill": [
+          329,
+          314,
+          316,
+          322,
+          299
+        ],
+        "mcp": [
+          316,
+          301,
+          313,
+          325,
+          327
+        ]
+      }
+    },
+    {
+      "task": "links",
+      "skillBytes": 205,
+      "mcpBytes": 96,
+      "skillMedianMs": 133,
+      "mcpMedianMs": 133,
+      "time": {
+        "skill": [
+          141,
+          131,
+          133,
+          134,
+          132
+        ],
+        "mcp": [
+          135,
+          134,
+          133,
+          133,
+          133
+        ]
+      }
+    },
+    {
+      "task": "post",
+      "skillBytes": 228,
+      "mcpBytes": 122,
+      "skillMedianMs": 136,
+      "mcpMedianMs": 137,
+      "time": {
+        "skill": [
+          135,
+          137,
+          136,
+          136,
+          133
+        ],
+        "mcp": [
+          140,
+          137,
+          137,
+          139,
+          137
+        ]
+      }
+    }
+  ]
+}
