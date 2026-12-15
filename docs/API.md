@@ -1,6 +1,8 @@
 # Ego Lite 原生接口对照表
 
-以 Windows 上 ego-browser skill v2.3.1 和同版本 nodejs help() 为基准。每个原生方法或属性列一行。实机表示本机 Ego Lite 上验证了代表性路径，未穷举所有参数、网站或 CDP 命令。模拟表示仅在隔离测试中覆盖该项。原生受限表示真实调用返回不支持。
+Ego Lite MCP v2.3.0 基于 Citro Labs 的 [ego-browser Skill v2.3.0](https://github.com/citrolabs/ego-lite/blob/v2.3.0/skills/ego-browser/SKILL.md)。接口清单来自本机 Windows 版 `ego-browser skill` 运行指南 v2.3.1 和同一浏览器的 `nodejs help()`。入口 Skill 和运行指南分别维护，见[官方版本说明](https://github.com/citrolabs/ego-lite/blob/main/docs/ego-browser-skill-command.md)。
+
+每个原生方法或属性列一行。实机表示本机 Ego Lite 上验证了代表性路径，未穷举所有参数、网站或 CDP 命令。模拟表示仅在隔离测试中覆盖该项。原生受限表示真实调用返回不支持。
 
 运行 `npm run check:api` 对照本机帮助。运行 `npm test` 验证映射入口和执行器，`npm run test:live` 运行本地网页回归。
 

@@ -1,28 +1,28 @@
 {
   "count": 5,
   "files": 15,
-  "startupMs": 174,
+  "startupMs": 167,
   "results": [
     {
       "task": "form",
       "skillBytes": 310,
       "mcpBytes": 153,
-      "skillMedianMs": 322,
-      "mcpMedianMs": 322,
+      "skillMedianMs": 275,
+      "mcpMedianMs": 267,
       "time": {
         "skill": [
-          369,
-          323,
-          322,
-          319,
-          320
+          275,
+          302,
+          283,
+          274,
+          249
         ],
         "mcp": [
-          322,
-          322,
-          295,
-          332,
-          308
+          267,
+          258,
+          303,
+          260,
+          287
         ]
       }
     },
@@ -30,22 +30,22 @@
       "task": "links",
       "skillBytes": 205,
       "mcpBytes": 76,
-      "skillMedianMs": 136,
-      "mcpMedianMs": 139,
+      "skillMedianMs": 109,
+      "mcpMedianMs": 107,
       "time": {
         "skill": [
-          139,
-          136,
-          133,
-          136,
-          138
+          116,
+          101,
+          100,
+          112,
+          109
         ],
         "mcp": [
-          139,
-          139,
-          140,
-          142,
-          139
+          107,
+          109,
+          100,
+          107,
+          103
         ]
       }
     },
@@ -53,22 +53,22 @@
       "task": "post",
       "skillBytes": 228,
       "mcpBytes": 102,
-      "skillMedianMs": 141,
-      "mcpMedianMs": 141,
+      "skillMedianMs": 100,
+      "mcpMedianMs": 103,
       "time": {
         "skill": [
-          141,
-          142,
-          134,
-          144,
-          141
+          102,
+          100,
+          100,
+          100,
+          102
         ],
         "mcp": [
-          142,
-          140,
-          141,
-          143,
-          141
+          108,
+          103,
+          103,
+          101,
+          103
         ]
       }
     }

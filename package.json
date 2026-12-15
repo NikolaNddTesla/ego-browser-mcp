@@ -1,8 +1,13 @@
 {
   "name": "ego-lite-mcp",
-  "version": "0.2.1",
+  "version": "2.3.0",
   "private": true,
   "description": "Local stdio MCP server for Ego Lite TaskSpaces via ego-browser nodejs",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NikolaNddTesla/ego-browser-mcp.git"
+  },
+  "homepage": "https://github.com/NikolaNddTesla/ego-browser-mcp#readme",
   "type": "module",
   "engines": {
     "node": ">=22"
