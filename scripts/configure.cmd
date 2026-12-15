@@ -7,17 +7,14 @@ if errorlevel 1 (
   echo Install Node.js 22 or newer, then open this file again.
   goto failed
 )
-node.exe "%~dp0dist\server.js" --doctor
+node.exe "%~dp0dist\server.js" --doctor >nul
 if errorlevel 1 goto failed
 echo.
-echo === mcp-mux: copy this JSON to edit_server ===
-node.exe "%~dp0dist\server.js" --config mux
+echo === Ready. Add ego-lite to your MCP client's mcpServers configuration. ===
+node.exe "%~dp0dist\server.js" --config
 if errorlevel 1 goto failed
 echo.
-echo === Other stdio clients: merge this entry into mcpServers ===
-node.exe "%~dp0dist\server.js" --config stdio
-if errorlevel 1 goto failed
-echo.
+echo For clients with a setup form, select stdio and use command, args and env above.
 echo Keep this folder in place. No client settings were changed.
 if /i not "%~1"=="--no-pause" pause
 exit /b 0

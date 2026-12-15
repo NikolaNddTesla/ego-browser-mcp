@@ -32,12 +32,13 @@ async function verifyServer(folder, format) {
   assert.equal(cli("--version"), version);
   const doctor = JSON.parse(cli("--doctor"));
   assert.equal(doctor.ok, true);
-  const service = JSON.parse(cli("--config", "mux"));
-  const standard = JSON.parse(cli("--config", "stdio")).mcpServers["ego-lite"];
-  assert.equal(service.action, "add");
-  assert.equal(service.name, "ego-lite");
+  const config = JSON.parse(cli("--config"));
+  assert.deepEqual(config, JSON.parse(cli("--config", "stdio")));
+  assert.deepEqual(Object.keys(config), ["mcpServers"]);
+  const standard = config.mcpServers["ego-lite"];
+  assert.deepEqual(Object.keys(standard).sort(), ["args", "command", "env"]);
+  assert.equal(standard.command, process.execPath);
   assert.deepEqual(standard.args, [entry]);
-  assert.deepEqual(service.args, standard.args);
   assert.equal(standard.env.EGO_BROWSER_BIN, doctor.browser);
   const client = new Client({ name: "check-installed-package", version });
   const fixture = await startFixture();
@@ -56,7 +57,7 @@ async function verifyServer(folder, format) {
     const data = await call("ego_form", { fields: { "#query": "分发验收" }, submit: "#submit", extract: ".done" });
     assert.equal(data.data.rows[0].text, "1 / 分发验收 / 甲");
     assert.equal((await call("ego_finish")).finished, true);
-    console.log("PASS", format, version, "doctor, mux/stdio configs, 18 tools, live Ego Lite form");
+    console.log("PASS", format, version, "doctor, default stdio configuration, 18 tools, live Ego Lite form");
   } catch (error) {
     console.error("Check test space if it was created:", space);
     throw error;
@@ -72,8 +73,9 @@ try {
   else execFileSync("unzip", ["-q", zip], flags);
   if (win) {
     const text = execFileSync("cmd.exe", ["/d", "/c", "configure.cmd", "--no-pause"], { ...flags, cwd: join(work, base) });
-    assert.match(text, /"action": "add"/);
-    assert.match(text, /"mcpServers"/);
+    const block = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+    assert.deepEqual(Object.keys(block), ["mcpServers"]);
+    assert.equal(block.mcpServers["ego-lite"].args[0], join(work, base, "dist", "server.js"));
   }
   await verifyServer(join(work, base), "zip");
 

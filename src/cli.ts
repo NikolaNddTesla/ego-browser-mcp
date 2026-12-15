@@ -7,8 +7,8 @@ import { fileURLToPath } from "node:url";
 const serverPath = fileURLToPath(new URL("./server.js", import.meta.url));
 const help = `ego-lite-mcp                 Start the MCP server over stdio
 ego-lite-mcp --doctor        Check Node.js and the local Ego Lite runtime
-ego-lite-mcp --config mux    Print mcp-mux edit_server arguments
-ego-lite-mcp --config stdio  Print a standard mcpServers entry
+ego-lite-mcp --config        Print mcpServers JSON for a local stdio client
+ego-lite-mcp --config stdio  Same as --config
 ego-lite-mcp --version       Print package version
 
 Set EGO_BROWSER_BIN to the full path to ego-browser if it is not on PATH.
@@ -32,10 +32,9 @@ export function findBrowser(env = process.env, home = homedir()) {
     : "Cannot find ego-browser. Finish Ego Lite onboarding, reopen the terminal or set EGO_BROWSER_BIN.");
 }
 
-export function clientConfig(format: "mux" | "stdio", bin: string) {
+export function clientConfig(bin: string) {
   const entry = { command: process.execPath, args: [serverPath], env: { EGO_BROWSER_BIN: bin } };
-  return format === "mux" ? { action: "add", name: "ego-lite", ...entry, connect_timeout: 20 }
-    : { mcpServers: { "ego-lite": entry } };
+  return { mcpServers: { "ego-lite": entry } };
 }
 
 function doctor(bin: string, version: string) {
@@ -56,15 +55,15 @@ function doctor(bin: string, version: string) {
 
 export function runCli(args: string[], version: string) {
   try {
-    const [flag, format] = args;
+    const [flag, format = "stdio"] = args;
     if (flag === "--help" || flag === "-h") return console.log(help);
     if (flag === "--version" || flag === "-v") return console.log(version);
     if (Number(process.versions.node.split(".")[0]) < 22) throw new Error("Node.js 22 or later is required.");
     if (flag === "--doctor" && args.length === 1) {
       return console.log(JSON.stringify(doctor(findBrowser(), version), null, 2));
     }
-    if (flag === "--config" && args.length === 2 && (format === "mux" || format === "stdio")) {
-      return console.log(JSON.stringify(clientConfig(format, findBrowser()), null, 2));
+    if (flag === "--config" && args.length <= 2 && format === "stdio") {
+      return console.log(JSON.stringify(clientConfig(findBrowser()), null, 2));
     }
     throw new Error("Invalid arguments. Run ego-lite-mcp --help for usage.");
   } catch (e) {

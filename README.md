@@ -1,6 +1,6 @@
 # Ego Lite MCP
 
-用 MCP 操作本机 Ego Lite。支持 mcp-mux 和直接连接 stdio 的 MCP 客户端。日常操作传 JSON，支持中文、引号、换行和表情。无需为每一轮创建 `.mjs` 文件。
+用 MCP 操作本机 Ego Lite。任何支持本地 stdio 服务的 MCP 客户端都可以直接连接。日常操作传 JSON，支持中文、引号、换行和表情。无需为每一轮创建 `.mjs` 文件。
 
 ## 安装和接入
 
@@ -8,30 +8,38 @@
 
 **Windows 推荐使用便携 ZIP。**
 
-1. 把 `ego-lite-mcp-0.2.0-portable.zip` 完整解压到固定位置。在压缩包中直接运行会找不到依赖。
-2. 在解压后的目录双击 `configure.cmd`。它会检查本机环境并显示两份配置。也可以在此目录运行 `node dist/server.js --doctor`。
-3. 使用 mux 时，把第一份 JSON 交给 `mcp-mux.edit_server`。使用其他支持 `mcpServers` 的客户端时，把第二份配置中的 `ego-lite` 条目合并到原配置。两种接入方式选一种即可。
-4. 通过 `ego_help` 验证。正常时可发现 18 个工具。生成器只输出配置，不会改动其他服务。移动解压目录后请重新生成路径。
+1. 把 `ego-lite-mcp-0.2.1-portable.zip` 完整解压到固定位置。在压缩包中直接运行会找不到依赖。
+2. 双击 `configure.cmd`。检查通过后窗口会显示一份适用于这台电脑的 JSON 配置。
+3. 在 MCP 客户端中添加本地服务。如果客户端使用 `mcpServers`，将生成的 `ego-lite` 条目合并进去，保留已有服务。如果客户端用表单，按下表填写。
+4. 在客户端启用服务，调用 `ego_help` 验证。连接成功后可发现 18 个工具。生成器只显示配置，不会自动修改客户端。移动解压目录后需要重新生成配置。
+
+| 客户端字段 | 填写内容 |
+| --- | --- |
+| 名称 | `ego-lite` |
+| 传输方式 | `stdio` |
+| 命令 | JSON 中的 `command`，指向本机 Node.js |
+| 参数 | `args` 数组中的服务入口路径，作为单个参数传入 |
+| 环境变量 | 按 `env` 填写 `EGO_BROWSER_BIN`，指向本机浏览器 CLI |
 
 **命令行用户可以离线安装 TGZ。** 在收到的包所在目录运行以下命令。Windows PowerShell 如限制运行脚本，可把命令名写成 `npm.cmd` 和 `ego-lite-mcp.cmd`。
 
 ```sh
-npm install --global --offline --ignore-scripts --no-audit --no-fund ./ego-lite-mcp-0.2.0.tgz
+npm install --global --offline --ignore-scripts --no-audit --no-fund ./ego-lite-mcp-0.2.1.tgz
 ego-lite-mcp --doctor
-ego-lite-mcp --config mux
+ego-lite-mcp --config
 ```
 
-其他 stdio 客户端使用 `ego-lite-mcp --config stdio`。两种分发包均内含编译后的服务及 npm 运行依赖，均不包含 Node.js、Ego Lite、个人浏览器数据和客户端配置。只使用可信来源的包。收到 `SHA256SUMS.txt` 后，可在 PowerShell 用 `Get-FileHash -Algorithm SHA256 .\ego-lite-mcp-0.2.0-portable.zip` 核对校验值。
+将最后一条命令输出的配置按上面的步骤添加到客户端。两种分发包均内含编译后的服务及 npm 运行依赖，均不包含 Node.js、Ego Lite、个人浏览器数据和客户端配置。只使用可信来源的包。收到 `SHA256SUMS.txt` 后，可在 PowerShell 用 `Get-FileHash -Algorithm SHA256 .\ego-lite-mcp-0.2.1-portable.zip` 核对校验值。
 
-**升级和卸载。** 升级便携包时先解压到新目录，按新生成的路径更新已有条目，mux 的 `action` 改为 `update`。TGZ 可用相同命令安装新文件。卸载时先移除客户端里的 `ego-lite` 条目，再删除自己的解压目录或执行 `npm uninstall --global ego-lite-mcp`。无需删除浏览器资料。
+**升级和卸载。** 升级便携包时先解压到新目录，按新生成的路径更新已有条目。TGZ 可用相同命令安装新文件。卸载时先移除客户端里的 `ego-lite` 条目，再删除自己的解压目录或执行 `npm uninstall --global ego-lite-mcp`。无需删除浏览器资料。
 
 ## 使用
 
-可以直接对支持 mux 的助手说「用 mux 的 ego-lite 打开这个网址，提取页面上的标题和链接」。如果服务还没启动，给 `tool_search` 传入 `server = "ego-lite"` 和 `query = "ego_open"`，即可按需启动。需要了解参数时用 `describe_tool`，执行时用 `call_tool`。
+接入后可以直接对助手说「用 Ego Lite 打开这个网址，提取页面上的标题和链接」。客户端负责启动本地服务和转发工具调用。
 
 ## 快速入口
 
-当前版本 **0.2.0** 提供 18 个工具。原来的 10 个工具可以继续用。首次使用建议通过 mux 调用 `ego_help` 查看示例，传 `{"topic":"page.click"}` 可以看本机真实 API 签名。
+当前版本 **0.2.1** 提供 18 个工具。首次使用可调用 `ego_help` 查看示例，传 `{"topic":"page.click"}` 可以看本机真实 API 签名。
 
 | 想做什么 | 工具 | arguments 示例 |
 | --- | --- | --- |
@@ -47,14 +55,13 @@ ego-lite-mcp --config mux
 
 ## 一个任务的完整示例
 
-下面是传给 `mcp-mux.call_tool` 的参数。网址、引用和等待条件需要换成实际页面提供的值。
+下面的 JSON 对应 MCP `tools/call` 请求中的 `params`。`name` 是工具名，`arguments` 是传给工具的参数。网址、引用和等待条件需要换成实际页面提供的值。
 
 **1. 打开一个新的任务空间**。直接导航初始页 `p1`，读取返回的 `tabs` 和快照。如果不传网址，默认只创建空间，避免自动读取个人新标签页的内容。
 
 ```json
 {
-  "server": "ego-lite",
-  "tool": "ego_open",
+  "name": "ego_open",
   "arguments": { "space": "查看产品目录", "url": "https://example.org/" }
 }
 ```
@@ -63,8 +70,7 @@ ego-lite-mcp --config mux
 
 ```json
 {
-  "server": "ego-lite",
-  "tool": "ego_act",
+  "name": "ego_act",
   "arguments": {
     "space": "查看产品目录",
     "steps": [
@@ -82,8 +88,7 @@ ego-lite-mcp --config mux
 
 ```json
 {
-  "server": "ego-lite",
-  "tool": "ego_extract",
+  "name": "ego_extract",
   "arguments": {
     "space": "查看产品目录",
     "selector": "#results article",
@@ -100,8 +105,7 @@ ego-lite-mcp --config mux
 
 ```json
 {
-  "server": "ego-lite",
-  "tool": "ego_finish",
+  "name": "ego_finish",
   "arguments": { "space": "查看产品目录", "keep": [] }
 }
 ```
@@ -161,8 +165,7 @@ ego-lite-mcp --config mux
 
 ```json
 {
-  "server": "ego-lite",
-  "tool": "ego_cdp",
+  "name": "ego_cdp",
   "arguments": {
     "space": "查看产品目录",
     "commands": [{ "method": "Page.enable" }],
@@ -200,7 +203,7 @@ npm run compare
 
 ### 源码部署与打包
 
-从仓库构建后，运行 `node dist/server.js --doctor` 和 `node dist/server.js --config mux`。生成器会使用本机 Node、服务入口和浏览器的绝对路径，避免因工作目录和 PATH 差异导致连接失败。若浏览器安装在自定义位置，先将环境变量 `EGO_BROWSER_BIN` 设为 `ego-browser` 可执行文件的绝对路径。直接启动 `node dist/server.js` 可避免 npm 启动提示混入协议输出。
+从仓库构建后，运行 `node dist/server.js --doctor` 和 `node dist/server.js --config`。生成器会使用本机 Node、服务入口和浏览器的绝对路径，避免因工作目录和 PATH 差异导致连接失败。若浏览器安装在自定义位置，先将环境变量 `EGO_BROWSER_BIN` 设为 `ego-browser` 可执行文件的绝对路径。直接启动 `node dist/server.js` 可避免 npm 启动提示混入协议输出。
 
 ```sh
 npm run package

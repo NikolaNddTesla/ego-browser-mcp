@@ -27,7 +27,7 @@ export function createServer(run = invoke) {
   const server = new McpServer({ name: "ego-lite", version }, {
     instructions, maxToolInputElements: 1000,
   });
-  // Ego Lite has one native cursor and clipboard. Concurrent calls from mux
+  // Ego Lite has one native cursor and clipboard. Concurrent MCP calls
   // must not race, even when they refer to different task spaces.
   let tail: Promise<unknown> = Promise.resolve();
   for (const key of Object.keys(tools) as ToolName[]) {

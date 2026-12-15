@@ -101,7 +101,7 @@ try {
         c.validate(value);
       }
     }
-    const payload = JSON.stringify({ server: "ego-lite", tool: c.tool, arguments: { space, ...c.args } });
+    const payload = JSON.stringify({ name: c.tool, arguments: { space, ...c.args } });
     results.push({ task: c.task, skillBytes: Buffer.byteLength(c.source), mcpBytes: Buffer.byteLength(payload),
       skillMedianMs: median(time.skill), mcpMedianMs: median(time.mcp), time });
   }

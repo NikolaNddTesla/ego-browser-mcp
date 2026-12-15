@@ -66,7 +66,7 @@ test("MCP rejects invalid requests before they can reach the browser", async t =
   assert.equal(calls, 0);
 });
 
-test("parallel mux requests serialize, and one rejection never poisons the queue", async t => {
+test("parallel MCP requests serialize, and one rejection never poisons the queue", async t => {
   const activity = [];
   const { call } = await connect(t, async cmd => {
     activity.push("start " + cmd.space);
