@@ -3,9 +3,9 @@ import { once } from "node:events";
 import { pathToFileURL } from "node:url";
 
 const html = `<!DOCTYPE html><html lang="zh"><meta charset="utf-8">
-<title>Ego Lite MCP 验收页</title>
+<title>Ego Browser MCP 验收页</title>
 <style>body{margin:30px;font:20px sans-serif}input,button,select{font:inherit;margin:6px}li{margin:8px}</style>
-<h1>Ego Lite MCP 验收页</h1>
+<h1>Ego Browser MCP 验收页</h1>
 <label>内容<input id="query" autocomplete="off"></label>
 <select aria-label="分类" id="kind"><option>甲</option><option>乙</option></select>
 <button id="submit">确认</button>

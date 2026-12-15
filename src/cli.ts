@@ -3,13 +3,18 @@ import { spawnSync } from "node:child_process";
 import { homedir } from "node:os";
 import { delimiter, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkRuntime, missingGlobals } from "./compatibility.js";
+import { packageName, version } from "./metadata.js";
 
 const serverPath = fileURLToPath(new URL("./server.js", import.meta.url));
-const help = `ego-lite-mcp                 Start the MCP server over stdio
-ego-lite-mcp --doctor        Check Node.js and the local Ego Lite runtime
-ego-lite-mcp --config        Print mcpServers JSON for a local stdio client
-ego-lite-mcp --config stdio  Same as --config
-ego-lite-mcp --version       Print package version
+const help = `${packageName} v${version} follows the official ego-browser entry Skill v${version}.
+The browser's usage guide is versioned separately.
+
+${packageName}                 Start the MCP server over stdio
+${packageName} --doctor        Check local Ego Lite API compatibility
+${packageName} --config        Print mcpServers JSON for a local stdio client
+${packageName} --config stdio  Same as --config
+${packageName} --version       Print package version
 
 Set EGO_BROWSER_BIN to the full path to ego-browser if it is not on PATH.
 These commands do not change MCP client settings.`;
@@ -34,10 +39,10 @@ export function findBrowser(env = process.env, home = homedir()) {
 
 export function clientConfig(bin: string) {
   const entry = { command: process.execPath, args: [serverPath], env: { EGO_BROWSER_BIN: bin } };
-  return { mcpServers: { "ego-lite": entry } };
+  return { mcpServers: { [packageName]: entry } };
 }
 
-function doctor(bin: string, version: string) {
+function doctor(bin: string) {
   const run = (args: string[], input = "") => {
     const r = spawnSync(bin, args, { encoding: "utf8", input, timeout: 15000, windowsHide: true, shell: false });
     if (r.error || r.status !== 0) {
@@ -48,24 +53,23 @@ function doctor(bin: string, version: string) {
   };
   const guide = run(["skill"]);
   if (!guide.includes("[ego-browser:skill] end of guide")) throw new Error("Unsupported Ego Lite skill output.");
-  const probe = run(["nodejs"], 'if (typeof useTaskSpace === "function" && typeof createTaskSpace === "function") console.log("EGO_MCP_READY");');
-  if (!probe.includes("EGO_MCP_READY")) throw new Error("Ego Lite TaskSpace API check failed.");
-  return { ok: true, version, node: process.version, browser: bin, guide: guide.split(/\r?\n/).find(s => s.includes("usage guide v")) };
+  const probe = run(["nodejs"], `console.log("EGO_MCP_MISSING:" + ${missingGlobals}.join(","));\nhelp();`);
+  return { ok: true, ...checkRuntime(guide, probe), node: process.version, browser: bin };
 }
 
-export function runCli(args: string[], version: string) {
+export function runCli(args: string[]) {
   try {
     const [flag, format = "stdio"] = args;
     if (flag === "--help" || flag === "-h") return console.log(help);
     if (flag === "--version" || flag === "-v") return console.log(version);
     if (Number(process.versions.node.split(".")[0]) < 22) throw new Error("Node.js 22 or later is required.");
     if (flag === "--doctor" && args.length === 1) {
-      return console.log(JSON.stringify(doctor(findBrowser(), version), null, 2));
+      return console.log(JSON.stringify(doctor(findBrowser()), null, 2));
     }
     if (flag === "--config" && args.length <= 2 && format === "stdio") {
       return console.log(JSON.stringify(clientConfig(findBrowser()), null, 2));
     }
-    throw new Error("Invalid arguments. Run ego-lite-mcp --help for usage.");
+    throw new Error(`Invalid arguments. Run ${packageName} --help for usage.`);
   } catch (e) {
     console.error(e instanceof Error ? e.message : String(e));
     process.exitCode = 1;

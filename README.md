@@ -1,46 +1,78 @@
-# Ego Lite MCP
+# Ego Browser MCP
 
-用 MCP 操作本机 Ego Lite。任何支持本地 stdio 服务的 MCP 客户端都可以直接连接。日常操作传 JSON，支持中文、引号、换行和表情。无需为每一轮创建 `.mjs` 文件。
+用 18 个 MCP 工具操作本机 Ego Lite，支持页面快照、表单、数据提取、截图、文件传输和任务空间管理。通过本地 stdio 连接，日常操作直接传 JSON。本项目是第三方 MCP 服务。
 
-[下载 Windows 便携版](https://github.com/NikolaNddTesla/ego-browser-mcp/releases/download/v2.3.0/ego-lite-mcp-2.3.0-portable.zip) · [下载 npm 离线包](https://github.com/NikolaNddTesla/ego-browser-mcp/releases/download/v2.3.0/ego-lite-mcp-2.3.0.tgz) · [SHA-256 校验值](https://github.com/NikolaNddTesla/ego-browser-mcp/releases/download/v2.3.0/SHA256SUMS.txt) · [发布说明](https://github.com/NikolaNddTesla/ego-browser-mcp/releases/tag/v2.3.0)
+## 先选对版本
 
-## 项目来源与版本
+**`ego-browser-mcp` 的版本号与对应的 Citro Labs 官方 `ego-browser` 入口 Skill 版本号完全一致。** 例如，使用 [官方入口 Skill v2.3.0](https://github.com/citrolabs/ego-lite/blob/v2.3.0/skills/ego-browser/SKILL.md) 时，请安装 [ego-browser-mcp@2.3.0](https://www.npmjs.com/package/ego-browser-mcp)。可以在[官方 SKILL.md](https://github.com/citrolabs/ego-lite/blob/main/skills/ego-browser/SKILL.md) 文件头查看 `metadata.version`。
 
-**Ego Lite MCP v2.3.0** 是基于 Citro Labs 官方 [ego-browser Skill v2.3.0](https://github.com/citrolabs/ego-lite/blob/v2.3.0/skills/ego-browser/SKILL.md) 开发的第三方 MCP 服务。本项目的版本号与所依据的官方入口 Skill 版本保持一致。
+| 版本来源 | 本次验证的版本 | 用途 |
+| --- | --- | --- |
+| 官方 `ego-browser` 入口 Skill | 2.3.0 | 按这个版本选 MCP 包 |
+| `ego-browser-mcp` | 2.3.0 | npm、便携 ZIP 和离线 TGZ 使用相同版本号 |
+| `ego-browser skill` 运行指南 | 2.3.1 | 随浏览器 SDK 更新，版本号可以不同 |
+| Ego Lite 浏览器 | 0.6.5.30（Windows） | 实测环境，用 `--doctor` 检查本机接口 |
 
-- 官方 GitHub 仓库为 [citrolabs/ego-lite](https://github.com/citrolabs/ego-lite)，可在 [skills/ego-browser](https://github.com/citrolabs/ego-lite/tree/main/skills/ego-browser) 查看最新 Skill 文件和安装指南。
-- 本次开发与实测使用 Windows 上的 `ego-browser skill` 运行指南 **v2.3.1**。入口 Skill 负责引导，实际运行指南随浏览器 SDK 分发。详见[官方说明](https://github.com/citrolabs/ego-lite/blob/main/docs/ego-browser-skill-command.md)。
+[官方说明](https://github.com/citrolabs/ego-lite/blob/main/docs/ego-browser-skill-command.md)区分了入口 Skill 和运行指南。MCP 跟随官方入口 Skill 版本发布，发布前核对对应标签。上游发布新版后，请先确认 npm 已有对应版本。需要固定版本时，在包名后写明 `@版本号`，避免 `latest` 随时间变化。
 
 ## 安装和接入
 
-先安装 [Node.js](https://nodejs.org/) 22 或更高版本和 [Ego Lite](https://lite.ego.app/)，打开 Ego Lite 并完成首次设置。MCP 直接调用浏览器自带的 `ego-browser`，使用安装者自己的浏览器环境。接收方不需要安装原 Skill、Git 或 TypeScript。
+先安装 [Node.js](https://nodejs.org/) 22 或更高版本和 [Ego Lite](https://lite.ego.app/)，打开 Ego Lite 并完成首次设置。MCP 使用浏览器自带的 `ego-browser`，无需另外安装 Skill、Git 或 TypeScript。
 
-**Windows 推荐使用便携 ZIP。**
-
-1. 把 `ego-lite-mcp-2.3.0-portable.zip` 完整解压到固定位置。在压缩包中直接运行会找不到依赖。
-2. 双击 `configure.cmd`。检查通过后窗口会显示一份适用于这台电脑的 JSON 配置。
-3. 在 MCP 客户端中添加本地服务。如果客户端使用 `mcpServers`，将生成的 `ego-lite` 条目合并进去，保留已有服务。如果客户端用表单，按下表填写。
-4. 在客户端启用服务，调用 `ego_help` 验证。连接成功后可发现 18 个工具。生成器只显示配置，不会自动修改客户端。移动解压目录后需要重新生成配置。
-
-| 客户端字段 | 填写内容 |
-| --- | --- |
-| 名称 | `ego-lite` |
-| 传输方式 | `stdio` |
-| 命令 | JSON 中的 `command`，指向本机 Node.js |
-| 参数 | `args` 数组中的服务入口路径，作为单个参数传入 |
-| 环境变量 | 按 `env` 填写 `EGO_BROWSER_BIN`，指向本机浏览器 CLI |
-
-**命令行用户可以离线安装 TGZ。** 在收到的包所在目录运行以下命令。Windows PowerShell 如限制运行脚本，可把命令名写成 `npm.cmd` 和 `ego-lite-mcp.cmd`。
+### 从 npm 安装
 
 ```sh
-npm install --global --offline --ignore-scripts --no-audit --no-fund ./ego-lite-mcp-2.3.0.tgz
-ego-lite-mcp --doctor
-ego-lite-mcp --config
+npm install -g ego-browser-mcp@2.3.0
+ego-browser-mcp --doctor
+ego-browser-mcp --config
 ```
 
-将最后一条命令输出的配置按上面的步骤添加到客户端。两种分发包均内含编译后的服务及 npm 运行依赖，均不包含 Node.js、Ego Lite、个人浏览器数据和客户端配置。只使用可信来源的包。收到 `SHA256SUMS.txt` 后，可在 PowerShell 用 `Get-FileHash -Algorithm SHA256 .\ego-lite-mcp-2.3.0-portable.zip` 核对校验值。
+自检返回 `"ok": true` 后，将最后一条命令生成的 `ego-browser-mcp` 条目合并到客户端的 `mcpServers` 中，保留已有服务。重启客户端，调用 `ego_help` 验证。配置生成器只显示配置，不会自动修改客户端。
 
-**升级和卸载。** 升级便携包时先解压到新目录，按新生成的路径更新已有条目。TGZ 可用相同命令安装新文件。卸载时先移除客户端里的 `ego-lite` 条目，再删除自己的解压目录或执行 `npm uninstall --global ego-lite-mcp`。无需删除浏览器资料。
+也可以先运行 `npx -y ego-browser-mcp@2.3.0 --doctor`。如果客户端支持直接启动 `npx`，且 `ego-browser` 在客户端的 PATH 中，可以使用以下固定版本的配置。
+
+```json
+{
+  "mcpServers": {
+    "ego-browser-mcp": {
+      "command": "npx",
+      "args": ["-y", "ego-browser-mcp@2.3.0"]
+    }
+  }
+}
+```
+
+Windows PowerShell 如限制运行脚本，可使用 `npm.cmd`、`npx.cmd` 和 `ego-browser-mcp.cmd`。如果客户端找不到命令，请使用全局安装后的 `--config` 生成绝对路径配置。
+
+### 如何判断兼容性
+
+`--doctor` 会显示 MCP 的 `version`、官方入口的 `entrySkill.version` 和本机的 `guideVersion`。它在本机检查 6 个入口函数及 73 个原生接口名称，不读取个人网页，也不需要联网查询 GitHub。额外的接口和单独升级的运行指南不会导致误报。通过检查表示所需接口名称齐全，具体操作仍受浏览器和网站限制。
+
+如果提示缺少 `createTaskSpace`、`useTaskSpace` 等接口，请更新并重启 Ego Lite，再运行 `ego-browser-mcp --doctor`。有多个浏览器安装时，检查 `EGO_BROWSER_BIN` 是否指向正确的 `ego-browser` 可执行文件。本机曾使用运行指南 v2.2.1 的浏览器，只有旧的 `taskSpace`，无法执行本版的创建和复用操作。
+
+### Windows 便携 ZIP 和离线 TGZ
+
+[下载 Windows 便携版](https://github.com/NikolaNddTesla/ego-browser-mcp/releases/download/v2.3.0/ego-browser-mcp-2.3.0-portable.zip) · [下载离线 TGZ](https://github.com/NikolaNddTesla/ego-browser-mcp/releases/download/v2.3.0/ego-browser-mcp-2.3.0.tgz) · [SHA-256 校验值](https://github.com/NikolaNddTesla/ego-browser-mcp/releases/download/v2.3.0/ego-browser-mcp-2.3.0-SHA256SUMS.txt) · [发布说明](https://github.com/NikolaNddTesla/ego-browser-mcp/releases/tag/v2.3.0)
+
+两个文件均内含编译后的服务和 npm 运行依赖。请使用同版本的 `ego-browser-mcp-2.3.0-SHA256SUMS.txt` 核对文件，例如在 PowerShell 中运行 `Get-FileHash -Algorithm SHA256 .\ego-browser-mcp-2.3.0-portable.zip`。
+
+**Windows 便携版**请完整解压到固定目录，双击 `configure.cmd`。自检通过后按窗口提示配置客户端。移动解压目录后要重新生成配置。
+
+**离线 TGZ** 请在下载目录执行以下命令。
+
+```sh
+npm install --global --offline --ignore-scripts --no-audit --no-fund ./ego-browser-mcp-2.3.0.tgz
+ego-browser-mcp --doctor
+ego-browser-mcp --config
+```
+
+客户端使用表单时，名称填 `ego-browser-mcp`，传输方式选 `stdio`，命令、参数和环境变量按生成的 `command`、`args` 和 `env` 填写。服务入口路径作为单个参数传入。
+
+### 从旧名称迁移
+
+之前安装了 `ego-lite-mcp` 的用户，请按上面的步骤安装新包，将客户端的旧条目 `ego-lite` 替换为新生成的 `ego-browser-mcp` 条目。使用 `npx` 的用户请同步修改 `args` 中的包名。确认新服务正常后，可运行 `npm uninstall -g ego-lite-mcp` 清理旧版。GitHub 发布页保留旧名称的历史附件，新安装请选择 `ego-browser-mcp-` 开头的文件。
+
+卸载时先移除客户端里的服务条目，再删除自己的便携解压目录或运行 `npm uninstall -g ego-browser-mcp`。无需删除浏览器资料。
 
 ## 使用
 
@@ -60,7 +92,7 @@ ego-lite-mcp --config
 
 引用和定位器取自实际页面，示例中的编号没有固定含义。`extract` 传 CSS 字符串时，会先等到该元素可见，再提取文本。传对象时按查询条件直接提取，有异步加载时可同时传 `waitFor`。指定提取时默认省略快照，仍需要快照可以传 `snapshot: true`。
 
-[查看 73 项原生接口对照](docs/API.md) · [实测记录与对比方法](docs/verification.md) · [原始计时](docs/benchmark.json)
+[查看 73 项原生接口对照](https://github.com/NikolaNddTesla/ego-browser-mcp/blob/master/docs/API.md) · [实测记录与对比方法](https://github.com/NikolaNddTesla/ego-browser-mcp/blob/master/docs/verification.md) · [原始计时](https://github.com/NikolaNddTesla/ego-browser-mcp/blob/v2.3.0/docs/benchmark.json)
 
 ## 一个任务的完整示例
 
@@ -203,6 +235,7 @@ ego-lite-mcp --config
 npm ci --ignore-scripts
 npm run build
 npm test
+npm run check:skill
 npm run check:api
 npm run test:live
 npm run compare
@@ -219,7 +252,9 @@ npm run package
 npm run test:package
 ```
 
-`npm run package` 生成 `release/` 下的便携 ZIP、npm TGZ 和 SHA-256 清单。打包需要 npm、tar 和 ZIP 支持，Windows 使用系统自带的 tar.exe，其他系统还需要 zip 和 unzip。分发时任选一种安装包，并提供校验值。Git 仅提交打包代码。安装包和依赖目录已忽略。项目通过 GitHub Releases 分发，`package.json` 中的 `private: true` 用于防止误发到 npm。
+`npm run package` 生成 `release/` 下的便携 ZIP、离线 TGZ 和 SHA-256 清单。打包需要 npm、tar 和 ZIP 支持，Windows 使用系统自带的 tar.exe，其他系统还需要 zip 和 unzip。两种离线包都内置运行依赖，适合通过 GitHub Releases 分发。
+
+npm 仓库版由 npm 在安装时解析运行依赖。在项目根目录执行 `npm publish --dry-run` 和 `npm publish` 时，`prepublishOnly` 会先运行离线测试，再用 `npm run check:skill` 联网读取 Citro Labs 同版本标签下的 `SKILL.md`。名称或版本号不一致、官方标签不存在或无法完成核对时，发布检查会失败。离线打包不需要联网，请在分发前单独运行 `npm run check:skill`。不要将 `release/` 中的离线包上传到 npm。
 
 `npm run test:package` 在独立目录检查散列、解压便携包、使用空缓存和临时全局前缀离线安装 TGZ，为两种安装分别建立 MCP 客户端并测试本地网页。测试不会替换用户实际的全局安装或修改客户端配置。需要先启动 Ego Lite。
 

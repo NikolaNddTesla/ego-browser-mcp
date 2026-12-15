@@ -13,7 +13,7 @@ const transport = new StdioClientTransport({
   command: process.execPath, args: [server],
   env: process.env.EGO_BROWSER_BIN ? { EGO_BROWSER_BIN: process.env.EGO_BROWSER_BIN } : {},
 });
-const client = new Client({ name: "ego-lite-check", version: "1.0.0" });
+const client = new Client({ name: "ego-browser-mcp-check", version: "1.0.0" });
 
 async function call(tool, args = {}) {
   const result = await client.callTool({ name: tool, arguments: { space, ...args } });

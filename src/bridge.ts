@@ -6,6 +6,7 @@ import { debugRound, transfer, pageFetch } from "./advanced.js";
 import { extractRows } from "./extract.js";
 import type { RoundResult } from "./ego.js";
 import { runRound } from "./round.js";
+import { missingGlobals, recovery } from "./compatibility.js";
 import type { Command } from "./tools.js";
 
 const maxOutput = 2 * 1024 * 1024;
@@ -23,7 +24,11 @@ export function makeScript(command: Command, marker: string, stagingPath?: strin
   // A leading "await (...)" can be parsed as a call to a variable named
   // await in the Windows CLI. A named call forces top-level await parsing.
   return `${sourceCode}\nconst executeRound = ${runRound.toString()};
-const answer = await executeRound(JSON.parse(${data}),
+const missing = ${missingGlobals};
+const answer = missing.length ? {
+    ok: false, stage: "compatibility", code: "EGO_INCOMPATIBLE_RUNTIME",
+    message: "Missing Ego Lite APIs: " + missing.join(", "), next: ${JSON.stringify(recovery)}
+} : await executeRound(JSON.parse(${data}),
     { profiles: () => profiles(), createTaskSpace, useTaskSpace, listTaskSpaces, takeOverTaskSpace, claimTaskSpace },
     ${JSON.stringify(stagingPath)});
 console.log(${JSON.stringify(marker)} + JSON.stringify(answer));

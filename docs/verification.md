@@ -1,8 +1,16 @@
-# Ego Lite MCP v2.3.0 验证记录
+# Ego Browser MCP v2.3.0 验证记录
 
 本项目基于 Citro Labs 的 [ego-browser Skill v2.3.0](https://github.com/citrolabs/ego-lite/blob/v2.3.0/skills/ego-browser/SKILL.md) 开发。验证时将本地入口文件与该版本的官方文件逐行对照，内容一致。
 
-本机在 2026-12-15 使用 Windows、Node.js 22.23.3 和 Ego Lite CLI 指南 v2.3.1 完成测试。使用的测试页只监听本机回环地址。下表记录最终构建连续五次运行的中位数，[原始数据](benchmark.json)保留每一次计时。
+## 版本核对
+
+`ego-browser-mcp@2.3.0` 与官方 `ego-browser` 入口 Skill v2.3.0 同号。`npm run check:skill` 核对官方 v2.3.0 标签中的名称和 `metadata.version`。更名后在 Windows、Node.js 22.19.0、Ego Lite 0.6.5.30 上验证了 `--doctor`。运行指南 v2.3.1 的 73 个原生接口名称全部匹配。旧版运行指南 v2.2.1 缺少 `createTaskSpace` 和 `useTaskSpace`，离线回归覆盖了这个错误分支。
+
+更名后的标准和扩展实机测试均已通过。首次运行遇到一次 `Page.captureScreenshot` 超时。等待该测试页加载完成后，重试截图得到尺寸正确的 PNG，随后重新运行两套测试均通过。中途取消下载仍受浏览器限制。
+
+## 基准环境
+
+以下计时来自更名前的 v2.3.0 构建，使用 Windows、Node.js 22.23.3 和 Ego Lite CLI 指南 v2.3.1。测试页只监听本机回环地址。下表记录 2026-12-15 连续五次运行的中位数，[原始数据](benchmark.json)保留每一次计时。
 
 ## 原 Skill 和 MCP 的操作成本
 
@@ -20,7 +28,7 @@
 
 ## 覆盖边界
 
-- `npm test` 的 27 项离线测试全部通过。包括真实 SDK 协议校验、全量 API 模拟调用、错误中断、弹窗、任务移交、目标文件冲突、输出清理、输入转义、安装路径、配置生成和发布版本一致性。
+- 更名后 `npm test` 的 30 项离线测试全部通过。包括真实 SDK 协议校验、全量 API 模拟调用、错误中断、弹窗、任务移交、目标文件冲突、输出清理、输入转义、安装路径、配置生成和发布版本一致性。
 - `npm run check:api` 将本机 `help()` 返回的 73 个方法及属性与[接口对照表](API.md)比较。模拟测试通过真实参数校验和执行器，用调用记录确认这些名称都能到达。此检查不等同于验证所有参数组合。
 - `npm run test:live` 包含标准和扩展两套实机测试。覆盖表单、长中文输入、iframe、键鼠、上传下载、文件保存、JSON 请求、对话框、弹出页、CDP 和本地拒绝定位。验证了 8 万字节中文和 emoji 请求原样返回。另行复核了表格、表单、链接、POST、事件筛选和结束空间等路径。
 - 合计 64 项有成功的实机样本。8 项仅模拟，包括 profiles、claimTaskSpace、takeOverTaskSpace、userPage、waitForControl、handOff、waitForTimeout 和原生剪贴板粘贴。未切换用户资料或模拟用户确认接管。

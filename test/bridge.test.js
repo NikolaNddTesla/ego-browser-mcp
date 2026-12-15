@@ -15,10 +15,25 @@ test("stdin program is self-contained and treats quotes, newlines and JS-looking
   };
   // Compile our generated stdin exactly as an async program, with only CLI globals.
   const AsyncFunction = (async () => {}).constructor;
-  const exec = new AsyncFunction("console", "createTaskSpace", "useTaskSpace", "listTaskSpaces", "takeOverTaskSpace", "claimTaskSpace", script);
-  await exec({ log: text => { output = text; } }, undefined, use);
+  const exec = new AsyncFunction("console", "createTaskSpace", "useTaskSpace", "listTaskSpaces", "takeOverTaskSpace", "claimTaskSpace", "profiles", script);
+  const unexpected = () => assert.fail("unexpected native call");
+  await exec({ log: text => { output = text; } }, unexpected, use, unexpected, unexpected, unexpected, unexpected);
   assert.equal(captured, value);
   assert.deepEqual(parseOutput(marker, "", output, 0).completed, ["fill"]);
+});
+
+test("an older browser reports missing globals without creating or reusing a space", async () => {
+  const marker = "mark:";
+  const script = makeScript({ tool: "ego_open", space: "old" }, marker);
+  const AsyncFunction = (async () => {}).constructor;
+  const exec = new AsyncFunction("console", "taskSpace", script);
+  let output;
+  await exec({ log: line => { output = line; } }, () => assert.fail("unsafe fallback"));
+  const result = parseOutput(marker, "", output, 0);
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "EGO_INCOMPATIBLE_RUNTIME");
+  assert.match(result.message, /createTaskSpace, useTaskSpace/);
+  assert.match(result.next, /ego-browser-mcp --doctor/);
 });
 
 test("CLI result can be on stderr or stdout with unrelated footer, CRLF or JSON noise", () => {

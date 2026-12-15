@@ -57,7 +57,7 @@ export async function withFiles(cmd: Command, execute: (path?: string) => Promis
   const saveAs = "saveAs" in cmd ? cmd.saveAs : undefined;
   if (!screenshot && !download && !saveAs) return { result: await execute() };
   let destination = saveAs ? await outputPath(saveAs) : undefined;
-  const dir = await mkdtemp(join(tmpdir(), "ego-lite-mcp-"));
+  const dir = await mkdtemp(join(tmpdir(), "ego-browser-mcp-"));
   const path = join(dir, screenshot ? "page.png" : "transfer.bin");
   let result: RoundResult | undefined;
   try {

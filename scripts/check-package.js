@@ -18,7 +18,7 @@ const temp = realpathSync(tmpdir());
 const work = mkdtempSync(join(temp, "ego-mcp-安装 "));
 const win = process.platform === "win32";
 const flags = { windowsHide: true, encoding: "utf8", cwd: work, timeout: 60000 };
-const hashes = readFileSync(join(release, "SHA256SUMS.txt"), "utf8").trim().split(/\r?\n/);
+const hashes = readFileSync(join(release, base + "-SHA256SUMS.txt"), "utf8").trim().split(/\r?\n/);
 function verified(file) {
   const path = join(release, file);
   const hash = createHash("sha256").update(readFileSync(path)).digest("hex");
@@ -32,10 +32,13 @@ async function verifyServer(folder, format) {
   assert.equal(cli("--version"), version);
   const doctor = JSON.parse(cli("--doctor"));
   assert.equal(doctor.ok, true);
+  assert.equal(doctor.entrySkill.version, version);
+  assert.equal(doctor.name, name);
   const config = JSON.parse(cli("--config"));
   assert.deepEqual(config, JSON.parse(cli("--config", "stdio")));
   assert.deepEqual(Object.keys(config), ["mcpServers"]);
-  const standard = config.mcpServers["ego-lite"];
+  assert.deepEqual(Object.keys(config.mcpServers), [name]);
+  const standard = config.mcpServers[name];
   assert.deepEqual(Object.keys(standard).sort(), ["args", "command", "env"]);
   assert.equal(standard.command, process.execPath);
   assert.deepEqual(standard.args, [entry]);
@@ -45,6 +48,7 @@ async function verifyServer(folder, format) {
   const space = "Ego release " + basename(work).slice(-6) + " " + format;
   try {
     await client.connect(new StdioClientTransport({ ...standard, cwd: work }));
+    assert.equal(client.getServerVersion().name, name);
     assert.equal(client.getServerVersion().version, version);
     assert.equal((await client.listTools()).tools.length, 18);
     async function call(tool, args = {}) {
@@ -75,7 +79,7 @@ try {
     const text = execFileSync("cmd.exe", ["/d", "/c", "configure.cmd", "--no-pause"], { ...flags, cwd: join(work, base) });
     const block = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
     assert.deepEqual(Object.keys(block), ["mcpServers"]);
-    assert.equal(block.mcpServers["ego-lite"].args[0], join(work, base, "dist", "server.js"));
+    assert.equal(block.mcpServers[name].args[0], join(work, base, "dist", "server.js"));
   }
   await verifyServer(join(work, base), "zip");
 
@@ -84,7 +88,7 @@ try {
     "--cache", join(work, "empty-cache"), "--offline", "--ignore-scripts", "--no-audit", "--no-fund",
     verified(base + ".tgz")], flags);
   const installed = win ? join(prefix, "node_modules", name) : join(prefix, "lib", "node_modules", name);
-  const output = win ? execFileSync("cmd.exe", ["/d", "/c", "ego-lite-mcp.cmd", "--version"], { ...flags, cwd: prefix })
+  const output = win ? execFileSync("cmd.exe", ["/d", "/c", name + ".cmd", "--version"], { ...flags, cwd: prefix })
     : execFileSync(join(prefix, "bin", name), ["--version"], flags);
   assert.equal(output.trim(), version);
   await verifyServer(installed, "tgz");

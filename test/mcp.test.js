@@ -16,6 +16,7 @@ async function connect(t, run) {
 
 test("MCP initialization advertises actual tools with object schemas and useful instructions", async t => {
   const { client, call } = await connect(t, async cmd => ({ result: { ok: true, tool: cmd.tool } }));
+  assert.equal(client.getServerVersion().name, "ego-browser-mcp");
   const catalog = (await client.listTools()).tools;
   assert.deepEqual(catalog.map(entry => entry.name), Object.keys(tools));
   assert.ok(catalog.every(entry => entry.inputSchema.type === "object"));

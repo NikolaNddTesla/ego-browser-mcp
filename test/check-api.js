@@ -2,13 +2,13 @@ import { execFileSync, spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { mapping } from "./api-map.js";
 import { tools } from "../dist/tools.js";
+import { listedApis } from "../dist/compatibility.js";
 
 const file = process.env.EGO_BROWSER_BIN || "ego-browser";
 const guide = execFileSync(file, ["skill"], { encoding: "utf8", windowsHide: true, timeout: 20000 });
 const help = spawnSync(file, ["nodejs", "-e", "help()"], { encoding: "utf8", windowsHide: true, timeout: 30000 });
 assert.equal(help.status, 0, "Ego Lite API help was unavailable");
-const listed = (help.stdout + help.stderr).replaceAll("\r", "").split("\n")
-  .filter(line => /^(?:[a-z]\w*|[A-Z]\w*(?:\.\w+)+)$/.test(line));
+const listed = listedApis(help.stdout + "\n" + help.stderr);
 assert.ok(listed.length > 0);
 const reported = mapping.map(item => item.api);
 for (const row of mapping) assert.ok(tools[row.tool], "Missing MCP tool: " + row.tool);

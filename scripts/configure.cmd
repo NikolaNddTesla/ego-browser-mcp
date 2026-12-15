@@ -1,6 +1,6 @@
 @echo off
 setlocal
-echo Ego Lite MCP - local check and configuration
+echo Ego Browser MCP - local check and configuration
 echo.
 where.exe node.exe >nul 2>nul
 if errorlevel 1 (
@@ -10,7 +10,7 @@ if errorlevel 1 (
 node.exe "%~dp0dist\server.js" --doctor >nul
 if errorlevel 1 goto failed
 echo.
-echo === Ready. Add ego-lite to your MCP client's mcpServers configuration. ===
+echo === Ready. Add ego-browser-mcp to your MCP client's mcpServers configuration. ===
 node.exe "%~dp0dist\server.js" --config
 if errorlevel 1 goto failed
 echo.
