@@ -24,7 +24,7 @@ export function checkRuntime(guide: string, probe: string) {
   const missing = new Set(functions[1]!.split(",").filter(Boolean));
   for (const name of expected) if (!actual.has(name)) missing.add(name);
   if (missing.size) {
-    throw new Error(`${packageName}@${version} (ego-browser entry Skill v${version}), local guide ${guideVersion ?? "unknown"}. ` +
+    throw new Error(`${packageName}@${version} (ego-browser entry Skill v${entrySkill.version}), local guide ${guideVersion ?? "unknown"}. ` +
       `Missing Ego Lite APIs: ${[...missing].join(", ")}. ${recovery}`);
   }
   return { name: packageName, version, entrySkill, guide: header, guideVersion, matchedApis: expected.length };

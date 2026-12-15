@@ -1,5 +1,8 @@
-import type { Page, Receipt, RoundResult } from "./ego.js";
-import type { Step } from "./tools.js";
+import { lostControl, type Page, type Receipt, type RoundResult, type Task } from "./ego.js";
+import type { Action, Step, Trigger } from "./tools.js";
+import { createBindings } from "./bindings.js";
+import type { RecordWriter } from "./records.js";
+import { runSteps } from "./flow.js";
 
 // Only the web engine receives the expression. Never compile user input in Node.
 export function pageExpression(input: { expression: string; arg?: unknown }) {
@@ -19,49 +22,65 @@ export async function setPermission(page: Page, p: { name: string; setting: stri
 
 // Arm the waiter before the trigger. Attach its rejection handler immediately:
 // the click can fail, or return a dialog instead of the expected event.
-export async function triggerEvent<T>(wait: Promise<T>, page: Page, target: string, label: string, timeout?: number) {
+export async function triggerEvent<T>(wait: Promise<T>, page: Page, target: string, label: string, timeout?: number, trigger?: Trigger) {
   const pending = wait.then(value => ({ value }), error => ({ error }));
-  const receipt = await page.click(target, { label, ...(timeout && { timeout }) });
+  const options = timeout ? { timeout } : {};
+  const receipt = trigger?.op === "press" ? await page.press(target, trigger.key, options)
+    : await page[trigger?.op ?? "click"](target, { label, ...options });
   if (receipt?.dialog) return { dialog: receipt.dialog } as const;
   const event = await pending;
   if ("error" in event) throw event.error;
   return { value: event.value } as const;
 }
 
-export async function performActions(start: Page, steps: Step[], out: RoundResult): Promise<Page> {
+export async function performActions(
+  start: Page, steps: Step[], out: RoundResult, task: Task, allowedOrigins?: string[], writer?: RecordWriter,
+): Promise<Page> {
+  const bindings = createBindings(allowedOrigins);
+  const openers = new Map<string, string>();
+  function requireReleased() {
+    if (heldButtons.size || heldKeys.size) throw new Error("Release keys/buttons before moving to another page");
+  }
   let page = start;
   const heldKeys = new Set<string>();
   const heldButtons = new Set<string>();
-  const completed: string[] = [];
   const popups = new Set<string>();
-  out.completed = completed;
 
-  async function act(s: Step): Promise<Receipt> {
-    const time = "timeout" in s && s.timeout !== undefined ? { timeout: s.timeout } : {};
+  async function act(s: Action, budget?: number): Promise<Receipt> {
+    const requested = "timeout" in s ? s.timeout : undefined;
+    const timeout = budget === undefined ? requested : Math.min(budget, requested ?? budget);
+    const time = timeout === undefined ? {} : { timeout };
     const delay = "delay" in s && s.delay !== undefined ? { delay: s.delay } : {};
     const label = ("label" in s && s.label) || "Interact with page element";
     switch (s.op) {
       case "goto": {
         const { op, url, ...options } = s;
-        await page.goto(url, options);
+        await page.goto(typeof url === "string" ? url : bindings.link(url), { ...options, ...time });
+        if (typeof url !== "string") bindings.check(new URL(await page.url()), bindings.source(url.from).base);
         return;
       }
       case "reload": await page.reload({ waitUntil: s.waitUntil ?? "load", ...time }); return;
       case "click": case "dblclick": case "hover": {
         const { op, target, ...options } = s;
-        return page[op](target, { ...options, label });
+        return page[op](target, { ...options, ...time, label });
       }
       case "drag": {
         const { op, target, to, ...options } = s;
-        return page.dragAndDrop(target, to, { ...options, label });
+        return page.dragAndDrop(target, to, { ...options, ...time, label });
       }
-      case "fill": return page.fill(s.target, s.value, { ...time, clearFirst: s.clearFirst ?? true });
-      case "select": return page.selectOption(s.target, s.value, time);
+      case "fill": return page.fill(s.target, await bindings.input(s.value, page), { ...time, clearFirst: s.clearFirst ?? true });
+      case "select": {
+        const value = s.value && typeof s.value === "object" && "from" in s.value ? await bindings.input(s.value, page) : s.value;
+        return page.selectOption(s.target, value, time);
+      }
       case "focus": return page.focus(s.target, time);
       case "press": return s.target ? page.press(s.target, s.key, { ...delay, ...time }) : page.keyboard.press(s.key, delay);
-      case "type": return page.keyboard.type(s.text, delay);
-      case "paste": return page.keyboard.paste(s.html === undefined ? s.text : { text: s.text, html: s.html });
-      case "insertText": return page.keyboard.insertText(s.text);
+      case "type": return page.keyboard.type(await bindings.input(s.text, page), delay);
+      case "paste": {
+        const text = await bindings.input(s.text, page);
+        return page.keyboard.paste(s.html === undefined ? text : { text, html: s.html });
+      }
+      case "insertText": return page.keyboard.insertText(await bindings.input(s.text, page));
       case "keyDown": case "keyUp": {
         const down = s.op === "keyDown";
         const r = await page.keyboard[down ? "down" : "up"](s.key);
@@ -90,15 +109,45 @@ export async function performActions(start: Page, steps: Step[], out: RoundResul
         if (!/^https?:\/\//i.test(await page.url())) throw new Error("Page predicates require HTTP(S)");
         await page.waitForFunction(pageExpression(s), undefined, { ...time, ...(s.polling && { polling: s.polling }) });
         return;
-      case "waitForTimeout": await page.waitForTimeout(s.ms); return;
+      case "waitForTimeout": await page.waitForTimeout(Math.min(s.ms, budget ?? s.ms)); return;
       case "popup": {
-        if (heldButtons.size || heldKeys.size) throw new Error("Release keys/buttons before moving to another page");
-        const event = await triggerEvent(page.waitForEvent("popup", time), page, s.target, s.label ?? "Open linked page", s.timeout);
+        requireReleased();
+        if ((await task.tabs()).filter(t => t.label).length >= 5) throw new Error("Reuse an existing page (five open pages)");
+        const event = await triggerEvent(page.waitForEvent("popup", time), page, s.target, s.label ?? "Open linked page", timeout, s.trigger);
         if ("dialog" in event) return { dialog: event.dialog };
+        openers.set(event.value.label, page.label);
         page = event.value;
         popups.add(page.label);
         out.page = page.label;
         await page.waitForLoadState("load", time);
+        return;
+      }
+      case "switchPage": {
+        requireReleased();
+        const next = s.page === "start" ? start.label : s.page === "opener" ? openers.get(page.label) : s.page;
+        if (!next || !(await task.tabs()).some(t => t.label === next)) throw new Error("No such open page in this task");
+        page = task.page(next);
+        out.page = next;
+        return;
+      }
+      case "closePage": {
+        requireReleased();
+        const label = s.page ?? page.label;
+        const parent = openers.get(label);
+        const tabs = await task.tabs();
+        if (!parent || parent === label || !tabs.some(t => t.label === label && t.openedBy === "agent")) {
+          throw new Error("closePage only closes agent popups opened in this batch");
+        }
+        if (!tabs.some(t => t.label === parent) || [...openers.values()].includes(label)) {
+          throw new Error("Keep the opener available and close nested popups first");
+        }
+        await task.page(label).close();
+        openers.delete(label);
+        if (page.label === label) {
+          page = task.page(parent);
+          out.page = parent;
+        }
+        ((out.closedPages ??= []) as string[]).push(label);
         return;
       }
       case "permission": await setPermission(page, s.permission); return;
@@ -113,22 +162,9 @@ export async function performActions(start: Page, steps: Step[], out: RoundResul
 
   let controlLost = false;
   try {
-    for (const [i, step] of steps.entries()) {
-      out.failedStep = i + 1;
-      out.stage = step.op;
-      const receipt = await act(step);
-      completed.push(step.op);
-      delete out.failedStep;
-      delete out.stage;
-      for (const popup of receipt?.popups ?? []) popups.add(popup.label);
-      if (receipt?.dialog) {
-        Object.assign(out, { paused: "dialog", dialog: receipt.dialog, remaining: steps.length - completed.length,
-          next: "Decide whether to acceptDialog or dismissDialog before further actions." });
-        break;
-      }
-    }
+    await runSteps(steps, () => page, act, out, popups, task, bindings, requireReleased, writer);
   } catch (error) {
-    controlLost = /user.control|taken.over|not.owned|handed.off/i.test(String(error));
+    controlLost = lostControl(error);
     throw error;
   } finally {
     if (popups.size) out.popups = [...popups];

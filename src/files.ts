@@ -6,6 +6,8 @@ import { randomUUID } from "node:crypto";
 import type { Command } from "./tools.js";
 import type { RoundResult } from "./ego.js";
 import type { Reply } from "./bridge.js";
+import type { Checkpoint } from "./records.js";
+import { withRecordExport } from "./export.js";
 
 function validateLocal(path: string) {
   if (!path.trim() || /[\x00-\x1f]/.test(path) || /^[\\/]{2}/.test(path)) throw new Error("Expected a local file path");
@@ -50,8 +52,11 @@ function suggestedName(value: unknown) {
 
 // Stage browser writes in a private directory. Only publish completed files;
 // COPYFILE_EXCL also protects a destination created while the browser was busy.
-export async function withFiles(cmd: Command, execute: (path?: string) => Promise<RoundResult>): Promise<Reply> {
+export async function withFiles(cmd: Command, execute: (path?: string, checkpoint?: Checkpoint) => Promise<RoundResult>): Promise<Reply> {
   if (cmd.tool === "ego_upload") await checkUploads(cmd.files);
+  if ((cmd.tool === "ego_extract" || cmd.tool === "ego_act") && cmd.saveAs) {
+    return withRecordExport(cmd, await outputPath(cmd.saveAs), execute);
+  }
   const screenshot = cmd.tool === "ego_screenshot";
   const download = cmd.tool === "ego_download" && (!cmd.mode || cmd.mode === "save");
   const saveAs = "saveAs" in cmd ? cmd.saveAs : undefined;

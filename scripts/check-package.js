@@ -11,7 +11,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { startFixture } from "../test/fixture.js";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const { name, version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+const { name, version, egoBrowserSkillVersion } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const base = name + "-" + version;
 const release = join(root, "release");
 const temp = realpathSync(tmpdir());
@@ -32,7 +32,7 @@ async function verifyServer(folder, format) {
   assert.equal(cli("--version"), version);
   const doctor = JSON.parse(cli("--doctor"));
   assert.equal(doctor.ok, true);
-  assert.equal(doctor.entrySkill.version, version);
+  assert.equal(doctor.entrySkill.version, egoBrowserSkillVersion);
   assert.equal(doctor.name, name);
   const config = JSON.parse(cli("--config"));
   assert.deepEqual(config, JSON.parse(cli("--config", "stdio")));

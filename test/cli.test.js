@@ -11,7 +11,7 @@ test("doctor accepts separately versioned guides and extra APIs", () => {
   const result = checkRuntime("[ego-browser:skill] ego-browser usage guide v2.3.1 (windows)", probe + "\r\nPage.future");
   assert.equal(result.name, "ego-browser-mcp");
   assert.equal(result.version, version);
-  assert.equal(result.entrySkill.version, version);
+  assert.equal(result.entrySkill.version, version.replace(/-mcp\.[1-9]\d*$/, ""));
   assert.equal(result.guideVersion, "2.3.1");
   assert.equal(result.matchedApis, mapping.length);
 });

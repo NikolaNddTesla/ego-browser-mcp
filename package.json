@@ -1,7 +1,8 @@
 {
   "name": "ego-browser-mcp",
-  "version": "2.3.0",
-  "description": "Third-party stdio MCP server for Ego Lite. Releases match the official ego-browser entry Skill version.",
+  "version": "2.3.0-mcp.1",
+  "egoBrowserSkillVersion": "2.3.0",
+  "description": "Third-party stdio MCP server for Ego Lite. The base version matches the official ego-browser entry Skill.",
   "keywords": [
     "mcp",
     "mcp-server",

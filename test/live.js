@@ -5,9 +5,13 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { startFixture } from "./fixture.js";
+import { checkFlow } from "./flow-live.js";
+import { checkData } from "./data-live.js";
 
 const site = await startFixture();
-const space = "Ego Lite 本机验收 " + randomUUID().slice(0, 8);
+const resume = process.argv[2];
+if (resume && !/^[a-f0-9]{8}$/.test(resume)) throw new Error("Expected a previous test ID");
+const space = "Ego Lite 本机验收 " + (resume ?? randomUUID().slice(0, 8));
 const server = fileURLToPath(new URL("../dist/server.js", import.meta.url));
 const transport = new StdioClientTransport({
   command: process.execPath, args: [server],
@@ -15,8 +19,11 @@ const transport = new StdioClientTransport({
 });
 const client = new Client({ name: "ego-browser-mcp-check", version: "1.0.0" });
 
+function request(tool, args = {}) {
+  return client.callTool({ name: tool, arguments: { space, ...args } });
+}
 async function call(tool, args = {}) {
-  const result = await client.callTool({ name: tool, arguments: { space, ...args } });
+  const result = await request(tool, args);
   if (result.isError) throw new Error(tool + " failed: " + result.content[0]?.text);
   assert.equal(result.structuredContent?.ok, true);
   console.log("OK", tool);
@@ -33,12 +40,16 @@ try {
   await client.connect(transport);
   const { tools } = await client.listTools();
   console.log("stdio", tools.length, "tools;", space);
-  const first = await call("ego_open", { url: site.url });
-  assert.equal(first.created, true);
+  if (resume) {
+    const old = await call("ego_tabs");
+    assert.ok(old.tabs.some(t => t.label === "p1" && t.openedBy === "agent" && t.url.startsWith("http://127.0.0.1:")));
+  }
+  const first = resume ? await call("ego_act", { steps: [{ op: "goto", url: site.url }] }) : await call("ego_open", { url: site.url });
+  if (!resume) assert.equal(first.created, true);
   assert.equal(first.page, "p1");
   assert.match(first.snapshot, /验收页/);
   const text = "中文输入 👋 'quotes' \" ` $ { } \\";
-  const frame = ref(first.snapshot, "iframe");
+  const frame = ref((await call("ego_snapshot", { scope: "full_page" })).snapshot, "iframe");
   const form = await call("ego_act", { steps: [
     { op: "fill", target: ref(first.snapshot, "textbox"), value: text },
     { op: "select", target: ref(first.snapshot, "combobox"), value: { label: "乙" } },
@@ -66,6 +77,8 @@ try {
   const tabs = await call("ego_tabs");
   assert.equal(tabs.spaceId, first.spaceId);
   assert.equal(tabs.tabs.find(t => t.label === "p1").openedBy, "agent");
+  await checkFlow(call, site.url);
+  await checkData(call, request, site);
   assert.equal((await call("ego_finish", { keep: [] })).finished, true);
   console.log("PASS. Test space finished.");
 } catch (error) {

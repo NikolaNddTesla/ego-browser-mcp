@@ -9,7 +9,7 @@ export async function transfer(page: Page, cmd: Input<"ego_upload" | "ego_downlo
   if (cmd.tool === "ego_upload") {
     let receipt;
     if (cmd.chooser) {
-      const event = await triggerEvent(page.waitForFileChooser(time), page, cmd.target, "Choose files for upload", cmd.timeout);
+      const event = await triggerEvent(page.waitForFileChooser(time), page, cmd.target, "Choose files for upload", cmd.timeout, cmd.trigger);
       if ("dialog" in event) return Object.assign(out, { paused: "dialog", dialog: event.dialog });
       const chooser = event.value;
       out.multiple = chooser.isMultiple();
@@ -24,7 +24,7 @@ export async function transfer(page: Page, cmd: Input<"ego_upload" | "ego_downlo
   }
   const mode = cmd.mode ?? "save";
   if (mode === "save" && !destination) throw new Error("Missing download staging path");
-  const event = await triggerEvent(page.waitForEvent("download", time), page, cmd.target, "Start requested download", cmd.timeout);
+  const event = await triggerEvent(page.waitForEvent("download", time), page, cmd.target, "Start requested download", cmd.timeout, cmd.trigger);
   if ("dialog" in event) return Object.assign(out, { paused: "dialog", dialog: event.dialog });
   const download = event.value;
   out.sourcePage = download.page().label;
@@ -108,7 +108,7 @@ export async function debugRound(task: Task, page: Page, cmd: Input<"ego_cdp">, 
     }
   }
   await send(cmd.commands ?? []);
-  if (cmd.trigger) await performActions(page, [cmd.trigger], out);
+  if (cmd.trigger) await performActions(page, [cmd.trigger], out, task);
   if (out.paused) return out;
   if (cmd.waitFor) await page.waitForSelector(cmd.waitFor, { state: "visible" });
   await send(cmd.after ?? []);

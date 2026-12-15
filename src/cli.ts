@@ -4,10 +4,10 @@ import { homedir } from "node:os";
 import { delimiter, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkRuntime, missingGlobals } from "./compatibility.js";
-import { packageName, version } from "./metadata.js";
+import { entrySkill, packageName, version } from "./metadata.js";
 
 const serverPath = fileURLToPath(new URL("./server.js", import.meta.url));
-const help = `${packageName} v${version} follows the official ego-browser entry Skill v${version}.
+const help = `${packageName} v${version} targets the official ego-browser entry Skill v${entrySkill.version}.
 The browser's usage guide is versioned separately.
 
 ${packageName}                 Start the MCP server over stdio

@@ -67,6 +67,7 @@ export interface Page extends Label, Cdp {
   waitForSelector(target: string, options: Options): Promise<unknown>;
   waitForTimeout(ms: number): Promise<void>;
   waitForFunction(expression: string, arg: undefined, options: Options): Promise<boolean>;
+  waitForFunction<A>(predicate: (arg: A) => unknown, arg: A, options: Options): Promise<boolean>;
   waitForURL(url: string | RegExp, options: Options): Promise<unknown>;
   waitForLoadState(state: string, options: Options): Promise<unknown>;
   acceptDialog(value?: string): Promise<boolean>;
@@ -102,3 +103,8 @@ export type RoundResult = {
   ok: boolean;
   [field: string]: unknown;
 };
+
+export function lostControl(error: unknown): boolean {
+  const value = String((error as { code?: string } | null)?.code) + " " + String(error);
+  return /user.control|taken.over|not.(?:agent.)?owned|handed.off|delegated.to.user|space.closed/i.test(value);
+}

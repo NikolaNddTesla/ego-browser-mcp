@@ -16,9 +16,12 @@ test("server, lockfile, upstream Skill reference and release links agree", () =>
   assert.equal(version, pkg.version);
   assert.equal(version, lock.version);
   assert.equal(version, lock.packages[""].version);
-  const source = "https://github.com/citrolabs/ego-lite/blob/v" + version + "/skills/ego-browser/SKILL.md";
+  const skillVersion = pkg.egoBrowserSkillVersion;
+  assert.match(skillVersion, /^\d+\.\d+\.\d+$/);
+  assert.equal(version.replace(/-mcp\.[1-9]\d*$/, ""), skillVersion);
+  const source = "https://github.com/citrolabs/ego-lite/blob/v" + skillVersion + "/skills/ego-browser/SKILL.md";
   const readme = read("README.md");
-  assert.deepEqual(entrySkill, { name: "ego-browser", version, source });
+  assert.deepEqual(entrySkill, { name: "ego-browser", version: skillVersion, source });
   assert.ok(readme.includes("npm install -g " + packageName + "@" + version));
   assert.ok(readme.includes("npx -y " + packageName + "@" + version + " --doctor"));
   assert.ok(readme.includes("https://www.npmjs.com/package/" + packageName));

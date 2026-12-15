@@ -1,9 +1,11 @@
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createServer, toMcp } from "../dist/mcp.js";
 import { tools } from "../dist/tools.js";
+import { invoke } from "../dist/bridge.js";
 
 async function connect(t, run) {
   const client = new Client({ name: "ego-test", version: "1.0.0" });
@@ -36,6 +38,9 @@ test("MCP rejects invalid requests before they can reach the browser", async t =
     ["ego_open", { space: "a", url: "file:///tmp/demo" }],
     ["ego_open", { space: "a", tool: "ego_finish" }],
     ["ego_act", { space: "a", steps: [] }],
+    ["ego_act", { space: "a", steps: [{ op: "click", target: "#before" }, { op: "break" }] }],
+    ["ego_act", { space: "a", steps: [{ op: "if", condition: { text: "hello" },
+      then: [{ op: "collect", extract: "#ok" }], else: [{ op: "nodejs", script: "unexpected" }] }] }],
     ["ego_act", { space: "a", steps: [{ op: "click" }] }],
     ["ego_act", { space: "a", steps: [{ op: "click", target: "#submit" }, { op: "waitForURL", regex: true, url: "(" }] }],
     ["ego_act", { space: "a", steps: [{ op: "fill", value: "abc", target: "@1" }, { op: "nodejs", script: "" }] }],
@@ -67,6 +72,25 @@ test("MCP rejects invalid requests before they can reach the browser", async t =
   assert.equal(calls, 0);
 });
 
+test("MCP publishes resolvable flow schemas and the offline help examples validate through the actual server", async t => {
+  const received = [];
+  const { client, call } = await connect(t, async (cmd, signal) => {
+    if (cmd.tool === "ego_help") return invoke(cmd, signal);
+    received.push(cmd);
+    return { result: { ok: true } };
+  });
+  const schema = (await client.listTools()).tools.find(v => v.name === "ego_act").inputSchema;
+  const resolve = value => value.$ref ? value.$ref.split("/").slice(1).reduce((obj, key) => obj[key], schema) : value;
+  const ops = resolve(resolve(schema.properties.steps).items).oneOf;
+  for (const op of ["if", "repeatUntil", "break", "collect", "click"]) {
+    assert.ok(ops.some(o => o.properties.op.const === op), op);
+  }
+  const recipe = (await call("ego_help", { topic: "flow" })).structuredContent;
+  assert.equal(recipe.topic, "flow");
+  for (const { ego_act } of recipe.examples) assert.equal((await call("ego_act", ego_act)).isError, false);
+  assert.deepEqual(received.map(v => v.steps[0].op), ["if", "repeatUntil"]);
+});
+
 test("parallel MCP requests serialize, and one rejection never poisons the queue", async t => {
   const activity = [];
   const { call } = await connect(t, async cmd => {
@@ -89,4 +113,34 @@ test("MCP result has readable snapshot text, structured data and optional native
   assert.ok(out.content[0].text.endsWith("\n" + data.snapshot));
   assert.deepEqual(out.content[1], { type: "image", mimeType: "image/png", data: "AA==" });
   assert.equal(toMcp({ result: { ok: false } }).isError, true);
+});
+
+test("all workflow examples and offline recipes validate through the advertised MCP input schemas", async t => {
+  const { client, call } = await connect(t, async (cmd, signal) =>
+    cmd.tool === "ego_help" ? invoke(cmd, signal) : { result: { ok: true, tool: cmd.tool } });
+  for (const topic of ["data", "export"]) {
+    const recipe = (await call("ego_help", { topic })).structuredContent;
+    assert.equal(recipe.topic, topic);
+    for (const entry of recipe.examples) {
+      const [[name, args]] = Object.entries(entry);
+      const answer = await call(name, args);
+      assert.equal(answer.structuredContent?.tool, name, answer.content[0]?.text);
+    }
+  }
+  for (const file of ["docs/workflows.md", "README.md"]) {
+    const document = readFileSync(new URL("../" + file, import.meta.url), "utf8");
+    const examples = [...document.matchAll(/```json\r?\n([\s\S]*?)\r?\n```/g)].map(m => JSON.parse(m[1]));
+    const calls = examples.filter(v => v.name && v.arguments);
+    assert.ok(calls.length >= 4, file);
+    for (const { name, arguments: args } of calls) {
+      const answer = await call(name, args);
+      assert.equal(answer.isError, false, file + " " + answer.content[0]?.text);
+    }
+  }
+  const schema = (await client.listTools()).tools.find(t => t.name === "ego_act").inputSchema;
+  const raw = JSON.stringify(schema);
+  for (const step of ["readPages", "forEach", "fetch", "closePage", "switchPage"]) assert.ok(raw.includes('"' + step + '"'));
+  for (const [, ref] of raw.matchAll(/"\$ref":"#\/([^"]+)"/g)) {
+    assert.ok(ref.split("/").reduce((node, key) => node?.[key], schema), "Missing schema: " + ref);
+  }
 });

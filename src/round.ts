@@ -3,11 +3,12 @@ import type { Ego, RoundResult, Task } from "./ego.js";
 
 import { pageExpression, performActions, setPermission } from "./actions.js";
 import { debugRound, transfer, pageFetch } from "./advanced.js";
-import { extractRows } from "./extract.js";
+import { extractRows, readBatch } from "./extract.js";
+import { createRecordWriter, type Checkpoint } from "./records.js";
 
 // This complete function is sent to ego-browser nodejs through stdin. Keep it
 // self-contained: its only runtime dependencies are the injected Ego APIs.
-export async function runRound(cmd: Command, api: Ego, stagingPath?: string): Promise<RoundResult> {
+export async function runRound(cmd: Command, api: Ego, stagingPath?: string, checkpoint?: Checkpoint): Promise<RoundResult> {
   const result: RoundResult = { ok: true };
   let stage = cmd.tool as string;
   const shorten = (s: string, max: number) => s.length > max ? s.slice(0, max) + "…" : s;
@@ -115,7 +116,14 @@ export async function runRound(cmd: Command, api: Ego, stagingPath?: string): Pr
       if (json.length > 50000) throw new Error("Result over 50000 characters. Return a smaller slice. The expression already ran.");
       return { ...result, value: value ?? null };
     }
-    if (cmd.tool === "ego_extract") return { ...result, data: await extractRows(page, cmd) };
+    const writer = (cmd.tool === "ego_extract" || cmd.tool === "ego_act") && cmd.saveAs
+      ? createRecordWriter(stagingPath!, task.spaceId, checkpoint) : undefined;
+    if (cmd.tool === "ego_extract") {
+      if (!writer) return { ...result, data: await extractRows(page, cmd) };
+      const data = await readBatch(page, cmd, true, () => {});
+      await writer.write(data.rows);
+      return { ...result, total: data.total, nextOffset: data.nextOffset };
+    }
     if (cmd.tool === "ego_open" && cmd.url) {
       if (cmd.permission) {
         stage = "permission";
@@ -133,7 +141,7 @@ export async function runRound(cmd: Command, api: Ego, stagingPath?: string): Pr
           ? { op: "fill", target, value } : { op: "select", target, value: value.select });
         if (cmd.submit) steps.push({ op: "click", target: cmd.submit, label: "Submit completed form" });
       } else steps = cmd.steps;
-      page = await performActions(page, steps, result);
+      page = await performActions(page, steps, result, task, cmd.tool === "ego_act" ? cmd.allowedOrigins : undefined, writer);
       if (result.paused) return result;
     }
     if (cmd.tool !== "ego_snapshot") {
@@ -150,7 +158,7 @@ export async function runRound(cmd: Command, api: Ego, stagingPath?: string): Pr
     stage = "tabs";
     result.tabs = await tabs(task);
     const needSnapshot = cmd.tool === "ego_snapshot" ||
-      (cmd.snapshot ?? (!cmd.extract && (cmd.tool !== "ego_open" || !!cmd.url)));
+      (cmd.snapshot ?? (!writer && !cmd.extract && (cmd.tool !== "ego_open" || !!cmd.url)));
     if (needSnapshot) {
       stage = "snapshot";
       const opts = cmd.tool === "ego_snapshot" ? cmd : undefined;
