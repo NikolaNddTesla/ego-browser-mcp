@@ -1,6 +1,31 @@
 # Ego Lite MCP
 
-用 MCP 操作本机 Ego Lite。通过 `mcp-mux` 中的 **`ego-lite`** 调用。日常操作传 JSON，支持中文、引号、换行和表情。无需为每一轮创建 `.mjs` 文件。
+用 MCP 操作本机 Ego Lite。支持 mcp-mux 和直接连接 stdio 的 MCP 客户端。日常操作传 JSON，支持中文、引号、换行和表情。无需为每一轮创建 `.mjs` 文件。
+
+## 安装和接入
+
+先安装 [Node.js](https://nodejs.org/) 22 或更高版本和 [Ego Lite](https://lite.ego.app/)，打开 Ego Lite 并完成首次设置。MCP 直接调用浏览器自带的 `ego-browser`，使用安装者自己的浏览器环境。接收方不需要安装原 Skill、Git 或 TypeScript。
+
+**Windows 推荐使用便携 ZIP。**
+
+1. 把 `ego-lite-mcp-0.2.0-portable.zip` 完整解压到固定位置。在压缩包中直接运行会找不到依赖。
+2. 在解压后的目录双击 `configure.cmd`。它会检查本机环境并显示两份配置。也可以在此目录运行 `node dist/server.js --doctor`。
+3. 使用 mux 时，把第一份 JSON 交给 `mcp-mux.edit_server`。使用其他支持 `mcpServers` 的客户端时，把第二份配置中的 `ego-lite` 条目合并到原配置。两种接入方式选一种即可。
+4. 通过 `ego_help` 验证。正常时可发现 18 个工具。生成器只输出配置，不会改动其他服务。移动解压目录后请重新生成路径。
+
+**命令行用户可以离线安装 TGZ。** 在收到的包所在目录运行以下命令。Windows PowerShell 如限制运行脚本，可把命令名写成 `npm.cmd` 和 `ego-lite-mcp.cmd`。
+
+```sh
+npm install --global --offline --ignore-scripts --no-audit --no-fund ./ego-lite-mcp-0.2.0.tgz
+ego-lite-mcp --doctor
+ego-lite-mcp --config mux
+```
+
+其他 stdio 客户端使用 `ego-lite-mcp --config stdio`。两种分发包均内含编译后的服务及 npm 运行依赖，均不包含 Node.js、Ego Lite、个人浏览器数据和客户端配置。只使用可信来源的包。收到 `SHA256SUMS.txt` 后，可在 PowerShell 用 `Get-FileHash -Algorithm SHA256 .\ego-lite-mcp-0.2.0-portable.zip` 核对校验值。
+
+**升级和卸载。** 升级便携包时先解压到新目录，按新生成的路径更新已有条目，mux 的 `action` 改为 `update`。TGZ 可用相同命令安装新文件。卸载时先移除客户端里的 `ego-lite` 条目，再删除自己的解压目录或执行 `npm uninstall --global ego-lite-mcp`。无需删除浏览器资料。
+
+## 使用
 
 可以直接对支持 mux 的助手说「用 mux 的 ego-lite 打开这个网址，提取页面上的标题和链接」。如果服务还没启动，给 `tool_search` 传入 `server = "ego-lite"` 和 `query = "ego_open"`，即可按需启动。需要了解参数时用 `describe_tool`，执行时用 `call_tool`。
 
@@ -173,20 +198,17 @@ npm run compare
 
 `npm test` 运行离线测试。`npm run test:live` 使用真实 stdio 客户端、随机命名的测试空间和仅监听 `127.0.0.1` 的测试页。成功后自动结束空间。测试中断时按输出的名称检查现场。`npm run check:api` 检查本机原生接口名称。`npm run compare` 运行对比程序，只有原 Skill 基准分支使用临时脚本。
 
-### mux 部署
+### 源码部署与打包
 
-本机已注册 `ego-lite`，日常使用无需再添加。迁移时在 `mcp-mux.edit_server` 传入如下配置。为避免工作目录和 PATH 差异，将 `command` 换成本机 `(Get-Command node).Source`，`EGO_BROWSER_BIN` 换成 `(Get-Command ego-browser).Source`。如果宿主 PATH 已经包含对应程序，也可以省略 `env` 并直接使用 `node`。
+从仓库构建后，运行 `node dist/server.js --doctor` 和 `node dist/server.js --config mux`。生成器会使用本机 Node、服务入口和浏览器的绝对路径，避免因工作目录和 PATH 差异导致连接失败。若浏览器安装在自定义位置，先将环境变量 `EGO_BROWSER_BIN` 设为 `ego-browser` 可执行文件的绝对路径。直接启动 `node dist/server.js` 可避免 npm 启动提示混入协议输出。
 
-```json
-{
-  "action": "add",
-  "name": "ego-lite",
-  "command": "node",
-  "args": ["D:/Projects/ego-browser-mcp/dist/server.js"],
-  "connect_timeout": 20
-}
+```sh
+npm run package
+npm run test:package
 ```
 
-直接启动 `node dist/server.js` 可避免 npm 的启动提示混入协议输出。源文件变动后重新执行 `npm run build` 并重连该服务。若 `refresh_tools` 仍读到旧进程，可通过 `edit_server` 更新这个服务的启动配置，再用 `tool_search` 显式指定 `server: "ego-lite"`，通过 `describe_tool` 确认已更新。
+`npm run package` 生成 `release/` 下的便携 ZIP、npm TGZ 和 SHA-256 清单。打包需要 npm、tar 和 ZIP 支持，Windows 使用系统自带的 tar.exe，其他系统还需要 zip 和 unzip。分发时任选一种安装包，并提供校验值。Git 仅提交打包代码。安装包和依赖目录已忽略。当前包保持 private，没有发布到公共 npm 仓库。
+
+`npm run test:package` 在独立目录检查散列、解压便携包、使用空缓存和临时全局前缀离线安装 TGZ，为两种安装分别建立 MCP 客户端并测试本地网页。测试不会替换用户实际的全局安装或修改客户端配置。需要先启动 Ego Lite。
 
 遇到 `ego_cli bootstrap` 连接错误，检查 Ego Lite 是否正在同一桌面会话中运行，以及 MCP 宿主能否启动并连接 CLI。这个服务不需要另开浏览器或启用远程调试端口。

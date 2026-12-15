@@ -1,8 +1,10 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { createRequire } from "node:module";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { invoke, type Reply } from "./bridge.js";
 import { tools, type Command, type ToolName } from "./tools.js";
 
+export const version: string = createRequire(import.meta.url)("../package.json").version;
 const instructions = [
   "Operate Ego Lite only. No script files needed. Use ego_open once per new goal, then reuse its space name and page label (default p1).",
   "Quick recipes: ego_help. Use ego_form(fields, submit, extract) to fill and read a result in one round. Use ego_extract(kind=links or table) without CSS.",
@@ -22,7 +24,7 @@ export function toMcp({ result, png }: Reply): CallToolResult {
 }
 
 export function createServer(run = invoke) {
-  const server = new McpServer({ name: "ego-lite", version: "0.2.0" }, {
+  const server = new McpServer({ name: "ego-lite", version }, {
     instructions, maxToolInputElements: 1000,
   });
   // Ego Lite has one native cursor and clipboard. Concurrent calls from mux
